@@ -1,0 +1,48 @@
+name: Compose smoke test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build and launch the app and MariaDB
+        run: docker compose up --build --wait --wait-timeout 120
+      - name: Verify the homepage and seeded catalog
+        run: |
+          curl --fail --silent --show-error --retry 12 --retry-all-errors \
+            --retry-delay 2 --max-time 8 http://127.0.0.1:8080/ -o "$RUNNER_TEMP/quire.html"
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.request import urlopen
+
+          base = "http://127.0.0.1:8080"
+          assert "Quire | Publishing desk" in (Path(os.environ["RUNNER_TEMP"]) / "quire.html").read_text()
+          with urlopen(base + "/api/overview", timeout=10) as response:
+              overview = json.load(response)
+          assert overview["totals"] == {"titles": 15, "authors": 12, "imprints": 10, "plans": 12}, overview
+          with urlopen(base + "/api/books?q=Nora+Vale", timeout=10) as response:
+              matches = json.load(response)
+          assert [book["title"] for book in matches["items"]] == [
+              "A House of Weather", "The Orchard at Dusk"
+          ], matches
+          print("The homepage and seeded MariaDB catalog are available.")
+          PY
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the services
+        if: always()
+        run: docker compose down

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16312b">
+  <title>Quire | Publishing desk</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="Quire overview">
+      <span class="brand-mark" aria-hidden="true">Q</span>
+      <span><strong>Quire</strong><small>Publishing desk</small></span>
+    </a>
+    <nav aria-label="Workspace">
+      <a href="#overview" data-view="overview"><span aria-hidden="true">▦</span>Overview</a>
+      <a href="#catalog" data-view="catalog"><span aria-hidden="true">▤</span>Catalog</a>
+      <a href="#authors" data-view="authors"><span aria-hidden="true">◇</span>Authors</a>
+      <a href="#releases" data-view="releases"><span aria-hidden="true">◷</span>Release schedule</a>
+    </nav>
+    <div class="sidebar-footer"><span class="demo-dot" aria-hidden="true"></span> Sample workspace</div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <p class="breadcrumb">Publishing <span aria-hidden="true">/</span> <strong id="current-view">Overview</strong></p>
+      <button class="button primary" type="button" data-action="new-book"><span aria-hidden="true">+</span> New title</button>
+    </header>
+    <main id="content" tabindex="-1" aria-label="Publishing workspace"></main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="book-dialog" aria-labelledby="book-dialog-title">
+    <form id="book-form">
+      <header class="dialog-header">
+        <div>
+          <h2 id="book-dialog-title">New title</h2>
+          <p>Add the catalog details, author credits, and release plan.</p>
+        </div>
+        <button type="button" class="icon-button" data-dismiss="book-dialog" aria-label="Close title form">×</button>
+      </header>
+      <div class="dialog-body">
+        <p id="book-error" class="form-error" role="alert" hidden></p>
+        <div class="form-grid">
+          <label class="wide">Title<input name="title" maxlength="150" required></label>
+          <label>ISBN-13<input name="isbn13" inputmode="numeric" pattern="[0-9]{13}" maxlength="13" placeholder="13 digits" required></label>
+          <label>Genre<input name="genre" maxlength="60" placeholder="e.g. Literary fiction" required></label>
+          <label>Imprint<select name="imprintId" required></select></label>
+          <label>Editor<select name="editorId" required></select></label>
+          <label>Status<select name="status" required>
+            <option value="DRAFT">Draft</option>
+            <option value="EDITING">Editing</option>
+            <option value="PRODUCTION">Production</option>
+            <option value="PUBLISHED">Published</option>
+          </select></label>
+          <label>List price (USD)<input name="listPrice" type="number" step=".01" min="0" max="99999.99" required></label>
+        </div>
+        <fieldset>
+          <legend>Author credits</legend>
+          <p class="field-help">Choose at least one author. The first credit appears first in the catalog.</p>
+          <div class="field-row">
+            <select id="author-picker" aria-label="Author to add"></select>
+            <button id="add-credit" class="button secondary" type="button">Add credit</button>
+          </div>
+          <ol id="credit-list" class="credits"></ol>
+        </fieldset>
+        <fieldset>
+          <legend>Release plan</legend>
+          <label class="check"><input name="hasPlan" type="checkbox"> Set release dates and print details</label>
+          <div id="plan-fields" class="form-grid" hidden>
+            <label>Proof due<input name="proofDue" type="date" required></label>
+            <label>Release date<input name="releaseDate" type="date" required></label>
+            <label>Print run<input name="printRun" type="number" min="1" max="1000000" step="1" required></label>
+            <label>Format<select name="format" required>
+              <option value="HARDCOVER">Hardcover</option>
+              <option value="PAPERBACK">Paperback</option>
+            </select></label>
+          </div>
+        </fieldset>
+      </div>
+      <footer class="dialog-actions">
+        <button id="delete-book" type="button" class="button danger-link" hidden>Delete title</button>
+        <div class="actions-right">
+          <button type="button" class="button secondary" data-dismiss="book-dialog">Cancel</button>
+          <button type="submit" class="button primary">Save title</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="author-dialog" class="narrow" aria-labelledby="author-dialog-title">
+    <form id="author-form">
+      <header class="dialog-header">
+        <div><h2 id="author-dialog-title">New author</h2><p>Add an author to the credit directory.</p></div>
+        <button type="button" class="icon-button" data-dismiss="author-dialog" aria-label="Close author form">×</button>
+      </header>
+      <div class="dialog-body form-grid">
+        <p id="author-error" class="form-error wide" role="alert" hidden></p>
+        <label class="wide">Name<input name="name" maxlength="100" required></label>
+        <label class="wide">Email<input name="email" type="email" maxlength="160" required></label>
+        <label class="wide">Home city<input name="homeCity" maxlength="100" required></label>
+      </div>
+      <footer class="dialog-actions">
+        <div class="actions-right">
+          <button class="button secondary" data-dismiss="author-dialog" type="button">Cancel</button>
+          <button class="button primary" type="submit">Save author</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="delete-dialog" class="narrow" aria-labelledby="delete-dialog-title">
+    <form id="delete-form">
+      <header class="dialog-header">
+        <div><h2 id="delete-dialog-title">Delete title?</h2><p id="delete-description"></p></div>
+        <button class="icon-button" data-dismiss="delete-dialog" type="button" aria-label="Close confirmation">×</button>
+      </header>
+      <div id="delete-error" class="form-error delete-error" role="alert" hidden></div>
+      <footer class="dialog-actions">
+        <div class="actions-right">
+          <button class="button secondary" data-dismiss="delete-dialog" type="button">Cancel</button>
+          <button class="button danger" type="submit">Delete title</button>
+        </div>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

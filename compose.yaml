@@ -1,0 +1,33 @@
+name: quire-publisher
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: quire
+      MARIADB_USER: quire
+      MARIADB_PASSWORD: ${QUIRE_DB_PASSWORD:-quire_local_demo}
+      MARIADB_RANDOM_ROOT_PASSWORD: '1'
+    volumes:
+      - quire-data:/var/lib/mysql
+      - ./src/main/resources/db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/main/resources/db/02-seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+  app:
+    build: .
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      DB_URL: jdbc:mariadb://db:3306/quire
+      DB_USER: quire
+      DB_PASSWORD: ${QUIRE_DB_PASSWORD:-quire_local_demo}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${QUIRE_PORT:-8080}:8080"
+volumes:
+  quire-data:
